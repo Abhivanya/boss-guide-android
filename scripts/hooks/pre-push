@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Publishes a fresh APK on every push to main/master that changes the app, so the download
+# link in README.md always serves the latest build. Turned on by: git config core.hooksPath scripts/hooks
+#
+# Skip once:  SKIP_APK=1 git push
+# The publish script itself pushes the "apk" branch; that push is ignored here (no loop).
+set -euo pipefail
+[[ "${SKIP_APK:-}" == "1" ]] && exit 0
+
+ROOT="$(git rev-parse --show-toplevel)"
+ZERO="0000000000000000000000000000000000000000"
+publish=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master) ;;
+    *) continue ;;
+  esac
+  [[ "$local_sha" == "$ZERO" ]] && continue            # deleting a branch
+  if [[ "$remote_sha" == "$ZERO" ]] || ! git cat-file -e "$remote_sha" 2>/dev/null; then
+    publish=1                                           # first push of the branch
+  elif git diff --name-only "$remote_sha" "$local_sha" | grep -qE '^(app/|gradle/|build\.gradle\.kts|settings\.gradle\.kts|gradle\.properties)'; then
+    publish=1                                           # the app changed
+  fi
+done
+
+if [[ $publish == 1 ]]; then
+  echo "pre-push: app changed, publishing a new APK (SKIP_APK=1 to skip)…"
+  "$ROOT/scripts/publish-apk.sh" || { echo "pre-push: APK publish failed; push stopped. Fix it, or push with SKIP_APK=1." >&2; exit 1; }
+fi

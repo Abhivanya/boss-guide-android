@@ -1,6 +1,7 @@
 package com.abhivanya.bossguide.ui
 
 import android.app.Application
+import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -17,7 +18,6 @@ import com.abhivanya.bossguide.domain.StoredGuide
 import com.abhivanya.bossguide.domain.absorbHeaders
 import com.abhivanya.bossguide.domain.guessFromPost
 import com.abhivanya.bossguide.domain.normalizeSpreadsheetId
-import com.abhivanya.bossguide.google.SignInKeepAlive
 import com.abhivanya.bossguide.net.ApiException
 import com.abhivanya.bossguide.work.BatchPreview
 import com.abhivanya.bossguide.work.Pipeline
@@ -58,6 +58,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+    private val _googleAuthorizationRequests = MutableSharedFlow<PendingIntent>(extraBufferCapacity = 1)
+    val googleAuthorizationRequests: SharedFlow<PendingIntent> = _googleAuthorizationRequests.asSharedFlow()
 
     /** A short label while something runs (top progress bar). */
     private val _busy = MutableStateFlow<String?>(null)
@@ -129,14 +132,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---- Google ----
 
     fun signIn() = task("Waiting for Google…") {
-        val context = getApplication<Application>()
-        val email = SignInKeepAlive.during(context, "Waiting for Google sign-in…") {
-            c.google.connect(account.value) { uri ->
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
+        val result = c.google.beginSignIn()
+        if (result.hasResolution()) {
+            val pendingIntent = result.pendingIntent
+                ?: throw ApiException("GOOGLE_AUTH_FAILED", "Google did not provide an authorization prompt. Try again.")
+            _googleAuthorizationRequests.emit(pendingIntent)
+        } else {
+            announceGoogleSignIn(c.google.completeSignIn(result))
         }
+    }
+
+    fun completeGoogleSignIn(intent: Intent?) = task("Finishing Google sign-in…") {
+        announceGoogleSignIn(c.google.completeSignIn(intent))
+    }
+
+    fun cancelGoogleSignIn() {
+        say("Google sign-in was cancelled.")
+    }
+
+    private fun announceGoogleSignIn(email: String) {
         val missing = c.google.missingScopes
-        say(if (missing.isEmpty()) "Signed in as $email." else "Signed in as $email, but some permissions were not ticked. Sign in again and allow Sheets and Gmail send.")
+        say(if (missing.isEmpty()) "Signed in as $email." else "Signed in as $email, but some permissions were not granted. Sign in again and allow Sheets and Gmail send.")
     }
 
     fun signOut() = task("Signing out…") {

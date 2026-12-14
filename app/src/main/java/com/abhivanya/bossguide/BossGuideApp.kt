@@ -72,7 +72,7 @@ class AppContainer(context: Context) {
     val appContext: Context = context.applicationContext
     val store by lazy { Store(appContext) }
     val secrets by lazy { SecretStore(store) }
-    val google by lazy { GoogleAuth(store, secrets) }
+    val google by lazy { GoogleAuth(appContext, store, secrets) }
     val sheets by lazy { SheetsApi(google) }
     val mailer by lazy { Mailer(google, secrets) }
     val resumes by lazy { Resumes(appContext, store) }

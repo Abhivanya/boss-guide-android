@@ -34,9 +34,9 @@ SMTP, Resend and the Gmail Apps Script still work for anyone who wants them (Set
 ### Decisions
 
 - **Native Kotlin + Jetpack Compose (Material 3)**, the same stack and versions as `auto-vid-android`. The Gradle cache on this machine already has them, so the build works offline.
-- **Light:** no Room, no KSP, no image library, no Google Play Services. Storage is Android's own SQLite through `SQLiteOpenHelper`. The PDF resume uses Android's own `PdfDocument`. SMTP is a small built-in client, not JavaMail.
+- **Light:** no Room, no KSP, no image library, only Google Play services Auth for Google authorization. Storage is Android's own SQLite through `SQLiteOpenHelper`. The PDF resume uses Android's own `PdfDocument`. SMTP is a small built-in client, not JavaMail.
 - **Package `com.abhivanya.bossguide`.** It is a separate app from AutoVid, and both can be installed together.
-- **Same Google OAuth client as AutoVid** (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` in `local.properties`). Sign-in catches the redirect on the phone's own `localhost`, exactly like AutoVid, so nothing changes in Google Cloud except two one-time switches (see [Google setup](#google-setup)).
+- **Native Google authorization.** Google Play services requests access to Sheets and Gmail send for this Android app. The Android OAuth client is bound to the package name and signing certificate; the app contains no OAuth client secret.
 - **Scopes:** `spreadsheets`, `gmail.send`, `userinfo.email`. Nothing that reads mail.
 - **The same configuration model as the web desk.** `domain/Config.kt` mirrors `server/src/domain/config.ts` field for field, so the JSON the web desk returns from `/api/admin/settings` loads as is.
 - **Rules are ported one to one**, keeping the server's file names: status agreement, sync plan, follow-up gate, send guard, filters, greeting, template, identity. A change to a rule on the web should be copied to the same-named Kotlin file.
@@ -102,7 +102,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started
 
 ### Log
 
-- 2026-12-14: plan written. Gradle wrapper, signing key and the Google OAuth values were copied from `auto-vid-android`.
+- 2026-12-14: plan written. Gradle wrapper and signing setup were copied from `auto-vid-android`; Google authorization uses an Android OAuth client.
 - 2026-12-14: phases 1–11 written and compiling. `assembleDebug` (11.7 MB) and `assembleRelease` (1.9 MB, R8) build. `testDebugUnitTest`: 20/20 pass. Scripts now ship the release build.
 
 ### Differences from the web desk
@@ -131,13 +131,10 @@ scripts/publish-apk.sh             # build, publish to the apk branch, print the
 ./gradlew testDebugUnitTest        # rule tests
 ```
 
-`local.properties` (gitignored) needs:
+`local.properties` (gitignored) needs only the Android SDK path and optional update-repository override:
 
 ```properties
 sdk.dir=/home/you/Android/Sdk
-GOOGLE_CLIENT_ID=...            # same as auto-vid-android
-GOOGLE_CLIENT_SECRET=...
-GOOGLE_REDIRECT_URI=http://localhost:4000/api/oauth/google/callback
 # Optional: where the in-app updater looks. Default Abhivanya/boss-guide-android.
 UPDATE_REPO=Abhivanya/boss-guide-android
 ```
@@ -155,17 +152,18 @@ scripts/publish-apk.sh                    # publish by hand at any time
 
 - The hook refuses to publish an APK signed with a different key (it could not update installed apps), and stops the push if the build fails.
 - The repository must be **public** for the download link and the in-app updater to work without signing in to GitHub.
-- The APK contains the Google OAuth client secret from `local.properties`. Anyone with the link can download it, so keep this to personal use or use an OAuth client made only for this app.
+- The APK does not contain an OAuth client secret. Google authorization is managed by Google Play services for the Android client configured below.
 
 ## Google setup
 
-This uses the OAuth client AutoVid already has. In that Google Cloud project, do this once:
+In Google Cloud, configure the Android OAuth client for the release signing key:
 
 1. **APIs & Services → Library:** enable **Gmail API** and **Google Sheets API**.
 2. **OAuth consent screen → Data access (scopes):** add `.../auth/gmail.send` and `.../auth/spreadsheets`.
-3. While the app is in **Testing**, add your Gmail address under **Test users**. Google ends Testing sign-ins after 7 days; the app shows a Reconnect button when that happens. Publishing the consent screen removes the 7-day limit.
+3. **Credentials → Create OAuth client ID → Android:** package name `com.abhivanya.bossguide`; signing SHA-1 `2D:F0:7B:6C:1C:46:F6:13:70:AF:6E:BA:31:BF:A8:14:80:72:F1:86`.
+4. While the consent screen is in **Testing**, add your Gmail address under **Test users**. Google ends Testing authorizations after 7 days; the app shows a Reconnect button when Google requires authorization again.
 
-No service account, no JSON key, and the sheet does not have to be shared with anyone.
+No OAuth client secret or service-account key is needed in the app, and the sheet does not have to be shared with anyone.
 
 ## Using it
 

@@ -16,10 +16,6 @@ val localProps = Properties().apply {
 fun config(name: String): String =
     (localProps.getProperty(name) ?: System.getenv(name) ?: "").trim()
 
-// The same OAuth client as auto-vid-android, so nothing new is registered in Google Cloud.
-val googleClientId = config("GOOGLE_CLIENT_ID")
-val googleClientSecret = config("GOOGLE_CLIENT_SECRET")
-val googleRedirectUri = config("GOOGLE_REDIRECT_URI").ifEmpty { "http://localhost:4000/api/oauth/google/callback" }
 val updateRepo = config("UPDATE_REPO").ifEmpty { "Abhivanya/boss-guide-android" }
 
 // One signing key for every build (debug, release, Android Studio, the published APK).
@@ -50,9 +46,6 @@ android {
         versionCode = autoVersionCode
         versionName = "1.0.$autoVersionCode"
 
-        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
-        buildConfigField("String", "GOOGLE_CLIENT_SECRET", "\"$googleClientSecret\"")
-        buildConfigField("String", "GOOGLE_REDIRECT_URI", "\"$googleRedirectUri\"")
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
     }
 
@@ -114,6 +107,7 @@ dependencies {
 
     implementation(libs.work.runtime)
     implementation(libs.okhttp)
+    implementation(libs.play.services.auth)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
 

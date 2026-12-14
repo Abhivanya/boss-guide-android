@@ -1,14 +1,9 @@
 # Copy to local.properties (never commit it) and fill in your own values.
-# The Google values are the SAME ones auto-vid-android uses: one OAuth client for both apps.
+# Google authorization is configured in Google Cloud for this Android package and signing certificate.
+# Do not put an OAuth client secret in this file or in the APK.
 
 # Path to the Android SDK (Android Studio writes this line for you).
 sdk.dir=/home/you/Android/Sdk
-
-# Google OAuth "Web application" client.
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-# A redirect already registered on that client. The phone listens on it during sign-in.
-GOOGLE_REDIRECT_URI=http://localhost:4000/api/oauth/google/callback
 
 # Where Settings -> Check for updates looks (GitHub owner/repo, branch "apk").
 # UPDATE_REPO=Abhivanya/boss-guide-android

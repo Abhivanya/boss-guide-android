@@ -179,7 +179,7 @@ private fun AccountPage(vm: AppViewModel) {
         } else {
             Button(onClick = vm::signIn, modifier = Modifier.fillMaxWidth()) { Text("Sign in with Google") }
         }
-        Hint("Your browser opens Google's page. Tick both boxes (Sheets and Gmail send) and you come back here. Boss Guide can only send email and edit sheets; it cannot read your inbox.")
+        Hint("Google asks you to grant Sheets and Gmail send access. Boss Guide can only send email and edit sheets; it cannot read your inbox.")
     }
     if (confirmOut) ConfirmDialog("Sign out of Google?", "Syncing and Gmail sending stop until you sign in again. Your jobs stay on the phone.", "Sign out", vm::signOut, { confirmOut = false })
 }

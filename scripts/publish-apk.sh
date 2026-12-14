@@ -55,10 +55,11 @@ NEW_CERT="$(cert "$APK")"
 
 # 3. Refuse to publish an APK that couldn't update the one already out there.
 git fetch --quiet origin "$BRANCH" 2>/dev/null || true
+PUBLISH_BRANCH="apk-publish-$$"
 WORK="$(mktemp -d)"
-trap 'git worktree remove --force "$WORK" 2>/dev/null || true; rm -rf "$WORK"' EXIT
+trap 'git worktree remove --force "$WORK" 2>/dev/null || true; git branch -D "$PUBLISH_BRANCH" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 if git rev-parse --verify --quiet "origin/$BRANCH" >/dev/null; then
-  git worktree add --quiet -B "$BRANCH" "$WORK" "origin/$BRANCH"
+  git worktree add --quiet -B "$PUBLISH_BRANCH" "$WORK" "origin/$BRANCH"
   OLD_APK="$(ls "$WORK"/*.apk 2>/dev/null | head -1 || true)"
   if [[ -n "$OLD_APK" ]]; then
     OLD_CERT="$(cert "$OLD_APK")"
@@ -69,7 +70,7 @@ if git rev-parse --verify --quiet "origin/$BRANCH" >/dev/null; then
     fi
   fi
 else
-  git worktree add --quiet --orphan -b "$BRANCH" "$WORK" 2>/dev/null || git worktree add --quiet -b "$BRANCH" "$WORK"
+  git worktree add --quiet --orphan -b "$PUBLISH_BRANCH" "$WORK"
 fi
 
 # 4. Publish under one fixed name, with the version file the in-app updater reads.
@@ -87,12 +88,18 @@ Download: [$APK_NAME]($APK_NAME), version $VERSION (built from $SOURCE).
 Installing it over an earlier Boss Guide updates that app: jobs, settings and the Google sign-in are kept.
 Inside the app: Settings -> About -> Check for updates.
 
-Install on your own phone only: the APK contains the app's Google OAuth client secret.
+The APK uses Google Play services authorization and contains no OAuth client secret.
 MD
 git -C "$WORK" add -A
 git -C "$WORK" commit --quiet -m "Boss Guide $VERSION from $SOURCE"
 if [[ $PUSH == 1 ]]; then
-  git -C "$WORK" push --quiet origin "$BRANCH"
+  git -C "$WORK" push --quiet origin "HEAD:refs/heads/$BRANCH"
+else
+  if [[ "$(git branch --show-current)" == "$BRANCH" ]]; then
+    echo "Run the local-only publish from main/master so the apk branch can be updated." >&2
+    exit 1
+  fi
+  git branch -f "$BRANCH" "$PUBLISH_BRANCH"
 fi
 
 echo

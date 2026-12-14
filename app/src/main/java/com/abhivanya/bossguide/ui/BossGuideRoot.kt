@@ -1,5 +1,6 @@
 package com.abhivanya.bossguide.ui
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -76,6 +80,10 @@ fun BossGuideRoot(vm: AppViewModel) {
     val controller = rememberNavController()
     val nav = remember(controller) { Nav(controller) }
     val snackbar = remember { SnackbarHostState() }
+    val authorizationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) vm.completeGoogleSignIn(result.data)
+        else vm.cancelGoogleSignIn()
+    }
     val busy by vm.busy.collectAsStateWithLifecycle()
     val preview by vm.preview.collectAsStateWithLifecycle()
     val activeRun by vm.activeRun.collectAsStateWithLifecycle()
@@ -86,6 +94,11 @@ fun BossGuideRoot(vm: AppViewModel) {
 
     LaunchedEffect(Unit) {
         vm.messages.collect { snackbar.showSnackbar(it, withDismissAction = true, duration = SnackbarDuration.Long) }
+    }
+    LaunchedEffect(vm) {
+        vm.googleAuthorizationRequests.collect { pendingIntent ->
+            authorizationLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+        }
     }
     LaunchedEffect(openTarget) {
         when (openTarget) {

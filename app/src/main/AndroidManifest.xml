@@ -35,21 +35,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
-            <!-- "Return to Boss Guide" on the sign-in success page. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="bossguide" android:host="signed-in" />
-            </intent-filter>
         </activity>
-
-        <!-- Keeps the app awake while Google sign-in is open in the browser, so its localhost
-             redirect catcher can answer (Android 14+ freezes background apps). -->
-        <service
-            android:name=".google.SignInKeepAlive"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
 
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
